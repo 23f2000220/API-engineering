@@ -120,7 +120,6 @@ async def get_orders(
         "next_cursor": next_cursor
     }
 
-
 def check_rate_limit(client_id: Optional[str]):
     """Sliding window rate limiter checking R requests per 10s."""
     client = client_id or "anonymous"
@@ -135,12 +134,14 @@ def check_rate_limit(client_id: Optional[str]):
 
     # If limit reached, calculate wait time and reject
     if len(timestamps) >= RATE_LIMIT_REQUESTS:
-        oldest_ts = timestamps[0]
-        retry_after = max(1, int(RATE_LIMIT_WINDOW - (now - oldest_ts)))
+        oldest_ts = timestamps[0]  # FIX: Get the first element of the list
+        wait_time = RATE_LIMIT_WINDOW - (now - oldest_ts)
+        retry_after = max(1, int(round(wait_time))) # Ensure it is a clean integer >= 1
+        
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Rate limit exceeded",
-            headers={"Retry-After": str(retry_after)}
+            headers={"Retry-After": str(retry_after)} # Explicitly attached header
         )
 
     # Record current request timestamp
